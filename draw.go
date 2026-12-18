@@ -16,12 +16,11 @@ func rect(dst *ebiten.Image, x, y, w, h float64, c color.Color) {
 	vector.DrawFilledRect(dst, float32(x), float32(y), float32(w), float32(h), c, false)
 }
 
-func shade(c color.RGBA, k float64) color.RGBA {
-	m := func(v uint8) uint8 { return uint8(math.Min(255, float64(v)*k)) }
-	return color.RGBA{m(c.R), m(c.G), m(c.B), c.A}
-}
-
 func (g *Game) Draw(screen *ebiten.Image) {
+	if g.scene == sceneSelect {
+		g.drawSelect(screen)
+		return
+	}
 	// Tremida de tela: desloca todo o "mundo".
 	var sx, sy float64
 	if g.shake > 0 {
@@ -99,72 +98,15 @@ func drawFighter(dst *ebiten.Image, f *Fighter, e *Enemy, ox, oy float64) {
 		return
 	}
 
-	base := f.Color
-	if f.Flash > 0 {
-		base = color.RGBA{255, 255, 255, 255}
-	}
-	dark := shade(base, 0.6)
-	skin := color.RGBA{240, 190, 150, 255}
-	if f.Flash > 0 {
-		skin = base
-	}
 	feet := ground - f.Z
 
-	// Caído ou voando de costas: desenha deitado.
-	if f.State == StDown || f.State == StDead || (f.State == StKnockdown && f.Timer > 6) {
-		lw, lh := f.H, f.W*0.6
-		rect(dst, x-lw/2, feet-lh, lw, lh, base)
-		hx := x - f.Facing*(lw/2) - f.Facing*2
-		rect(dst, hx-5, feet-lh, 10, lh, skin)
-		return
-	}
-
-	h := f.H
-	if f.State == StGetup {
-		h = f.H * 0.6
-	}
-	lean := 0.0
-	if f.State == StHurt || f.State == StKnockdown {
-		lean = -f.Facing * 3
-	}
-	top := feet - h
-	head := f.W * 0.6
-
-	rect(dst, x-f.W/2+lean, top+head, f.W, (h-head)*0.55, base) // tronco
-	legY := top + head + (h-head)*0.55
-	rect(dst, x-f.W/2, legY, f.W*0.42, feet-legY, dark) // pernas
-	rect(dst, x+f.W*0.08, legY, f.W*0.42, feet-legY, dark)
-	rect(dst, x-head/2+lean, top, head, head, skin) // cabeça
-	eyeX := x + lean + f.Facing*head*0.2 - 1
-	rect(dst, eyeX, top+head*0.35, 2, 2, color.RGBA{20, 20, 20, 255}) // olho = para onde olha
-
-	// Braço/perna do golpe.
-	if f.Atk != nil {
-		armY := top + head + 4
-		thick := 5.0
-		if f.State == StJump { // voadora: perna esticada
-			armY = legY + 2
-			thick = 6
-		}
-		var length float64
-		switch {
-		case f.AtkTimer < f.Atk.Startup:
-			length = 4 // recolhido (preparando)
-		case f.isActive():
-			length = f.Atk.Reach - 2
-		default:
-			length = f.Atk.Reach * 0.4
-		}
-		ax := x
-		if f.Facing < 0 {
-			ax = x - length
-		}
-		rect(dst, ax, armY, length, thick, skin)
-	}
+	// Escolhe o quadro do spritesheet pelo estado do lutador e desenha.
+	name, i := f.Sheet.frameFor(f)
+	f.Sheet.Draw(dst, name, i, x, feet, f.Facing, SpriteOpts{Flash: f.Flash > 0})
 
 	// Aviso de ataque do inimigo: dá tempo do jogador reagir.
 	if e != nil && e.telegraphing() {
-		ebitenutil.DebugPrintAt(dst, "!", int(x)-3, int(top)-18)
+		ebitenutil.DebugPrintAt(dst, "!", int(x)-3, int(feet-f.H)-18)
 	}
 }
 
@@ -189,7 +131,7 @@ func (g *Game) drawHUD(dst *ebiten.Image) {
 	switch {
 	case p.State == StDead:
 		ebitenutil.DebugPrintAt(dst, "GAME OVER", 130, 90)
-		ebitenutil.DebugPrintAt(dst, "ENTER para recomecar", 98, 106)
+		ebitenutil.DebugPrintAt(dst, "ENTER para continuar", 98, 106)
 	case g.waveIdx >= len(waves):
 		ebitenutil.DebugPrintAt(dst, "STAGE CLEAR!", 122, 90)
 	case !g.waveActive && blink:
@@ -197,6 +139,6 @@ func (g *Game) drawHUD(dst *ebiten.Image) {
 	}
 
 	if g.frame < 60*8 {
-		ebitenutil.DebugPrintAt(dst, "Setas: mover  Z: soco  X: pulo", 70, 222)
+		printCenter(dst, "Setas:mover Z:soco X:pulo R:reiniciar Esc:sair", screenW/2, 222)
 	}
 }

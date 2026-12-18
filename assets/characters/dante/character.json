@@ -1,0 +1,40 @@
+{
+  "name": "DANTE",
+  "description": "Equilibrado. Bom em tudo.",
+  "rating": { "power": 3, "speed": 3, "health": 3 },
+
+  "hp": 100,
+  "walkSpeed": 1.7,
+  "jumpPower": 6.2,
+  "poise": 2,
+  "width": 20,
+  "height": 42,
+
+  "combo": [
+    { "name": "jab",    "anim": "jab",      "startup": 3, "active": 3, "recovery": 9,  "reach": 26, "damage": 3, "push": 2 },
+    { "name": "direto", "anim": "cross",    "startup": 3, "active": 3, "recovery": 10, "reach": 26, "damage": 3, "push": 2 },
+    { "name": "gancho", "anim": "finisher", "startup": 5, "active": 4, "recovery": 18, "reach": 30, "damage": 8, "knockdown": true }
+  ],
+  "jumpAttack": { "name": "voadora", "anim": "jumpkick", "startup": 3, "active": 22, "recovery": 0, "reach": 28, "damage": 7, "knockdown": true },
+
+  "sprite": {
+    "image": "sheet.png",
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "anchorX": 32,
+    "anchorY": 60,
+    "animations": {
+      "idle":      { "row": 0,  "frames": 4, "frameTime": 10, "loop": true },
+      "walk":      { "row": 1,  "frames": 6, "frameTime": 7,  "loop": true },
+      "jump":      { "row": 2,  "frames": 2 },
+      "jab":       { "row": 3,  "frames": 3 },
+      "cross":     { "row": 4,  "frames": 3 },
+      "finisher":  { "row": 5,  "frames": 3 },
+      "jumpkick":  { "row": 6,  "frames": 3 },
+      "hurt":      { "row": 7,  "frames": 2, "frameTime": 8 },
+      "knockdown": { "row": 8,  "frames": 2 },
+      "down":      { "row": 9,  "frames": 1 },
+      "getup":     { "row": 10, "frames": 2, "frameTime": 9 }
+    }
+  }
+}

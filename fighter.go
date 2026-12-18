@@ -1,7 +1,5 @@
 package main
 
-import "image/color"
-
 // State é o estado atual de um lutador (a "máquina de estados").
 type State int
 
@@ -23,12 +21,15 @@ const (
 //	Active   = frames em que o golpe acerta
 //	Recovery = tempo vulnerável depois do golpe
 type AttackDef struct {
-	Name                      string
-	Startup, Active, Recovery int
-	Reach                     float64 // alcance à frente do corpo
-	Damage                    int
-	Knockdown                 bool    // derruba?
-	Push                      float64 // quanto empurra o alvo
+	Name      string  `json:"name"`
+	Anim      string  `json:"anim"` // animação do spritesheet usada por este golpe
+	Startup   int     `json:"startup"`
+	Active    int     `json:"active"`
+	Recovery  int     `json:"recovery"`
+	Reach     float64 `json:"reach"` // alcance à frente do corpo
+	Damage    int     `json:"damage"`
+	Knockdown bool    `json:"knockdown"` // derruba?
+	Push      float64 `json:"push"`      // quanto empurra o alvo
 }
 
 func (a *AttackDef) total() int { return a.Startup + a.Active + a.Recovery }
@@ -39,22 +40,22 @@ func (a *AttackDef) total() int { return a.Startup + a.Active + a.Recovery }
 //
 //	X = horizontal, Y = profundidade na rua (subir/descer), Z = altura do pulo.
 type Fighter struct {
-	Name           string
-	X, Y, Z        float64
-	VX, VZ         float64
-	Facing         float64 // 1 = direita, -1 = esquerda
-	State          State
-	Timer          int // frames desde que entrou no estado atual
-	HP, MaxHP      int
-	W, H           float64
-	Color          color.RGBA
-	Flash, Invuln  int // frames de flash branco / invencibilidade
-	Poise          int // quantos golpes seguidos aguenta antes de cair
-	recentHits     int
-	recentTimer    int
-	Atk            *AttackDef
-	AtkTimer       int
-	hitSet         map[*Fighter]bool // quem já foi atingido por este golpe
+	Name          string
+	X, Y, Z       float64
+	VX, VZ        float64
+	Facing        float64 // 1 = direita, -1 = esquerda
+	State         State
+	Timer         int // frames desde que entrou no estado atual
+	HP, MaxHP     int
+	W, H          float64
+	Flash, Invuln int // frames de flash branco / invencibilidade
+	Poise         int // quantos golpes seguidos aguenta antes de cair
+	recentHits    int
+	recentTimer   int
+	Atk           *AttackDef
+	AtkTimer      int
+	hitSet        map[*Fighter]bool // quem já foi atingido por este golpe
+	Sheet         *SpriteSheet      // gráficos e animações (obrigatório)
 }
 
 const gravity = 0.35

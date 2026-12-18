@@ -1,0 +1,29 @@
+{
+  "name": "BRUTE",
+  "hp": 40,
+  "speed": 0.6,
+  "poise": 6,
+  "width": 26,
+  "height": 48,
+  "score": 300,
+  "hoverDistance": 85,
+
+  "attack": { "name": "porrada", "anim": "attack", "startup": 24, "active": 5, "recovery": 28, "reach": 30, "damage": 10, "knockdown": true },
+
+  "sprite": {
+    "image": "sheet.png",
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "anchorX": 32,
+    "anchorY": 60,
+    "animations": {
+      "idle":      { "row": 0, "frames": 4, "frameTime": 14, "loop": true },
+      "walk":      { "row": 1, "frames": 6, "frameTime": 11, "loop": true },
+      "attack":    { "row": 2, "frames": 3 },
+      "hurt":      { "row": 3, "frames": 2, "frameTime": 8 },
+      "knockdown": { "row": 4, "frames": 2 },
+      "down":      { "row": 5, "frames": 1 },
+      "getup":     { "row": 6, "frames": 2, "frameTime": 9 }
+    }
+  }
+}

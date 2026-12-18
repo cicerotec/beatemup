@@ -1,7 +1,9 @@
-// Protótipo de beat 'em up estilo Final Fight em Go + Ebitengine.
+// Protótipo de beat 'em up (belt scroller) em Go + Ebitengine.
 //
 // Rodar:  go mod tidy && go run .
-// Controles: setas/WASD = mover, Z/J = soco (combo), X/K/Espaço = pulo (soco no ar = voadora)
+// Controles: setas/WASD = mover, Z/J = soco (combo), X/K/Espaço = pulo (soco no ar = voadora),
+// R = volta para a escolha de personagem, Esc = sair
+// Sprites provisórios: go run ./cmd/gensprites   (veja sprite.go)
 package main
 
 import (
@@ -39,7 +41,19 @@ var waves = []Wave{
 	{1380, []Spawn{{Brute, true, 170}, {Brute, false, 215}, {Punk, true, 195}, {Punk, false, 160}}},
 }
 
+type scene int
+
+const (
+	sceneSelect scene = iota // escolha de personagem
+	scenePlay                // fase
+)
+
 type Game struct {
+	chars     []*CharacterDef
+	enemyDefs map[EnemyKind]*EnemyDef
+	sel       int // personagem selecionado
+	scene     scene
+
 	player     *Player
 	enemies    []*Enemy
 	camX       float64
@@ -52,15 +66,40 @@ type Game struct {
 	lastHit    *Enemy // barra de vida do último inimigo atingido
 }
 
-func NewGame() *Game {
-	return &Game{player: NewPlayer()}
+func NewGame(chars []*CharacterDef, enemyDefs map[EnemyKind]*EnemyDef) *Game {
+	return &Game{chars: chars, enemyDefs: enemyDefs, scene: sceneSelect}
+}
+
+// startStage zera a fase e começa com o personagem escolhido.
+func (g *Game) startStage() {
+	*g = Game{
+		chars: g.chars, enemyDefs: g.enemyDefs, sel: g.sel, frame: g.frame,
+		scene:  scenePlay,
+		player: NewPlayer(g.chars[g.sel]),
+	}
 }
 
 func (g *Game) Update() error {
 	g.frame++
+	// Esc fecha o jogo em qualquer tela (ebiten.Termination encerra o RunGame sem erro).
+	if keyJust(ebiten.KeyEscape) {
+		return ebiten.Termination
+	}
+	if g.scene == sceneSelect {
+		g.updateSelect()
+		return nil
+	}
+	// R abandona a partida e volta para a escolha de personagem.
+	if keyJust(ebiten.KeyR) {
+		g.scene = sceneSelect
+		return nil
+	}
 	if g.shake > 0 {
 		g.shake--
 	}
+	// O teclado é lido ANTES do hitstop: apertos durante o congelamento
+	// ficam guardados no buffer em vez de se perderem.
+	g.player.input.poll()
 	if g.hitstop > 0 {
 		g.hitstop--
 		return nil
@@ -68,7 +107,7 @@ func (g *Game) Update() error {
 
 	p := g.player
 	if p.State == StDead && keyJust(ebiten.KeyEnter) {
-		*g = *NewGame()
+		g.scene = sceneSelect
 		return nil
 	}
 
@@ -114,7 +153,7 @@ func (g *Game) updateCamera() {
 			if s.FromRight {
 				x = g.camX + screenW + 30
 			}
-			g.enemies = append(g.enemies, NewEnemy(s.Kind, x, s.Y))
+			g.enemies = append(g.enemies, NewEnemy(g.enemyDefs[s.Kind], x, s.Y))
 		}
 	}
 }
@@ -168,7 +207,7 @@ func (g *Game) resolveHits() {
 			g.lastHit = e
 			g.score += p.Atk.Damage * 10
 			if !e.alive() {
-				g.score += e.Score
+				g.score += e.def.Score
 			}
 			g.hitstop, g.shake = 4, 3
 			if ko {
@@ -189,9 +228,17 @@ func (g *Game) resolveHits() {
 func (g *Game) Layout(_, _ int) (int, int) { return screenW, screenH }
 
 func main() {
+	chars, err := LoadCharacters()
+	if err != nil {
+		log.Fatal(err)
+	}
+	enemyDefs, err := LoadEnemies()
+	if err != nil {
+		log.Fatal(err)
+	}
 	ebiten.SetWindowSize(screenW*3, screenH*3)
 	ebiten.SetWindowTitle("Beat 'em up — protótipo")
-	if err := ebiten.RunGame(NewGame()); err != nil {
+	if err := ebiten.RunGame(NewGame(chars, enemyDefs)); err != nil {
 		log.Fatal(err)
 	}
 }

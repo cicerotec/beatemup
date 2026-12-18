@@ -1,0 +1,40 @@
+{
+  "name": "TITO",
+  "description": "Lento, mas cada golpe doi.",
+  "rating": { "power": 5, "speed": 1, "health": 5 },
+
+  "hp": 130,
+  "walkSpeed": 1.3,
+  "jumpPower": 5.6,
+  "poise": 3,
+  "width": 26,
+  "height": 48,
+
+  "combo": [
+    { "name": "jab",      "anim": "jab",      "startup": 4, "active": 3, "recovery": 11, "reach": 28, "damage": 4,  "push": 3 },
+    { "name": "direto",   "anim": "cross",    "startup": 4, "active": 3, "recovery": 12, "reach": 28, "damage": 5,  "push": 3 },
+    { "name": "marretada","anim": "finisher", "startup": 7, "active": 5, "recovery": 22, "reach": 34, "damage": 12, "knockdown": true }
+  ],
+  "jumpAttack": { "name": "voadora", "anim": "jumpkick", "startup": 4, "active": 20, "recovery": 0, "reach": 30, "damage": 10, "knockdown": true },
+
+  "sprite": {
+    "image": "sheet.png",
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "anchorX": 32,
+    "anchorY": 60,
+    "animations": {
+      "idle":      { "row": 0,  "frames": 4, "frameTime": 12, "loop": true },
+      "walk":      { "row": 1,  "frames": 6, "frameTime": 9,  "loop": true },
+      "jump":      { "row": 2,  "frames": 2 },
+      "jab":       { "row": 3,  "frames": 3 },
+      "cross":     { "row": 4,  "frames": 3 },
+      "finisher":  { "row": 5,  "frames": 3 },
+      "jumpkick":  { "row": 6,  "frames": 3 },
+      "hurt":      { "row": 7,  "frames": 2, "frameTime": 8 },
+      "knockdown": { "row": 8,  "frames": 2 },
+      "down":      { "row": 9,  "frames": 1 },
+      "getup":     { "row": 10, "frames": 2, "frameTime": 9 }
+    }
+  }
+}

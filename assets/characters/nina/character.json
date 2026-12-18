@@ -1,0 +1,40 @@
+{
+  "name": "NINA",
+  "description": "Rapida e agil, mas aguenta pouco.",
+  "rating": { "power": 2, "speed": 5, "health": 2 },
+
+  "hp": 80,
+  "walkSpeed": 2.2,
+  "jumpPower": 6.8,
+  "poise": 2,
+  "width": 18,
+  "height": 38,
+
+  "combo": [
+    { "name": "jab",        "anim": "jab",      "startup": 2, "active": 3, "recovery": 7,  "reach": 24, "damage": 2, "push": 2 },
+    { "name": "direto",     "anim": "cross",    "startup": 2, "active": 3, "recovery": 8,  "reach": 24, "damage": 3, "push": 2 },
+    { "name": "chute alto", "anim": "finisher", "startup": 4, "active": 4, "recovery": 14, "reach": 32, "damage": 7, "knockdown": true }
+  ],
+  "jumpAttack": { "name": "voadora", "anim": "jumpkick", "startup": 2, "active": 24, "recovery": 0, "reach": 28, "damage": 6, "knockdown": true },
+
+  "sprite": {
+    "image": "sheet.png",
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "anchorX": 32,
+    "anchorY": 60,
+    "animations": {
+      "idle":      { "row": 0,  "frames": 4, "frameTime": 9, "loop": true },
+      "walk":      { "row": 1,  "frames": 6, "frameTime": 5, "loop": true },
+      "jump":      { "row": 2,  "frames": 2 },
+      "jab":       { "row": 3,  "frames": 3 },
+      "cross":     { "row": 4,  "frames": 3 },
+      "finisher":  { "row": 5,  "frames": 3 },
+      "jumpkick":  { "row": 6,  "frames": 3 },
+      "hurt":      { "row": 7,  "frames": 2, "frameTime": 8 },
+      "knockdown": { "row": 8,  "frames": 2 },
+      "down":      { "row": 9,  "frames": 1 },
+      "getup":     { "row": 10, "frames": 2, "frameTime": 9 }
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "PUNK",
+  "hp": 18,
+  "speed": 0.95,
+  "poise": 4,
+  "width": 18,
+  "height": 38,
+  "score": 100,
+  "hoverDistance": 70,
+
+  "attack": { "name": "soco", "anim": "attack", "startup": 16, "active": 4, "recovery": 24, "reach": 24, "damage": 5, "push": 3 },
+
+  "sprite": {
+    "image": "sheet.png",
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "anchorX": 32,
+    "anchorY": 60,
+    "animations": {
+      "idle":      { "row": 0, "frames": 4, "frameTime": 12, "loop": true },
+      "walk":      { "row": 1, "frames": 6, "frameTime": 8,  "loop": true },
+      "attack":    { "row": 2, "frames": 3 },
+      "hurt":      { "row": 3, "frames": 2, "frameTime": 8 },
+      "knockdown": { "row": 4, "frames": 2 },
+      "down":      { "row": 5, "frames": 1 },
+      "getup":     { "row": 6, "frames": 2, "frameTime": 9 }
+    }
+  }
+}

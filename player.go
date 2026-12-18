@@ -1,34 +1,54 @@
 package main
 
 import (
-	"image/color"
-
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 )
 
-// Combo de 3 golpes: jab, jab, gancho (derruba).
-var playerCombo = []*AttackDef{
-	{Name: "jab", Startup: 3, Active: 3, Recovery: 9, Reach: 26, Damage: 3, Push: 2},
-	{Name: "jab2", Startup: 3, Active: 3, Recovery: 10, Reach: 26, Damage: 3, Push: 2},
-	{Name: "gancho", Startup: 5, Active: 4, Recovery: 18, Reach: 30, Damage: 8, Knockdown: true},
-}
-
-var jumpKick = &AttackDef{Name: "voadora", Startup: 3, Active: 22, Recovery: 0, Reach: 28, Damage: 7, Knockdown: true}
-
 type Player struct {
 	*Fighter
-	comboIdx    int  // próximo golpe do combo
-	comboWindow int  // frames para emendar o próximo golpe
-	lastHit     bool // o último golpe acertou? (combo só continua se acertar, como no Final Fight)
-	buffered    bool // apertou soco durante o golpe atual
+	def         *CharacterDef // personagem escolhido (golpes, velocidade, sprites)
+	comboIdx    int           // próximo golpe do combo
+	comboWindow int           // frames para emendar o próximo golpe
+	lastHit     bool          // o último golpe acertou? (combo só continua se acertar, como no Final Fight)
+	buffered    bool          // apertou soco durante o golpe atual
+	input       inputBuffer
 }
 
-func NewPlayer() *Player {
-	return &Player{Fighter: &Fighter{
-		Name: "PLAYER 1", X: 60, Y: 190, Facing: 1,
-		HP: 100, MaxHP: 100, W: 20, H: 42, Poise: 2,
-		Color: color.RGBA{60, 120, 230, 255},
+// inputBuffer guarda cada aperto de botão por alguns frames, até ser usado.
+//
+// Sem isso, um aperto feito durante o hitstop (quando o jogo está congelado
+// e o player não é atualizado) simplesmente some — e é exatamente nessa hora
+// que o jogador aperta para emendar o combo. É também o que deixa o controle
+// "tolerante": apertar um pouquinho antes de poder agir ainda conta.
+type inputBuffer struct {
+	atk, jump int // frames que o aperto ainda vale (0 = nada guardado)
+}
+
+const bufferFrames = 6 // ~0,1s de tolerância (contando só frames não congelados)
+
+// poll lê o teclado. Chamado TODO frame, inclusive durante o hitstop.
+func (b *inputBuffer) poll() {
+	if keyJust(ebiten.KeyZ, ebiten.KeyJ) {
+		b.atk = bufferFrames
+	}
+	if keyJust(ebiten.KeyX, ebiten.KeyK, ebiten.KeySpace) {
+		b.jump = bufferFrames
+	}
+}
+
+// tick envelhece os apertos guardados. Só roda em frames NÃO congelados,
+// então o hitstop não consome a tolerância.
+func (b *inputBuffer) tick() {
+	b.atk = max(0, b.atk-1)
+	b.jump = max(0, b.jump-1)
+}
+
+func NewPlayer(def *CharacterDef) *Player {
+	return &Player{def: def, Fighter: &Fighter{
+		Name: def.Name, X: 60, Y: 190, Facing: 1,
+		HP: def.HP, MaxHP: def.HP, W: def.Width, H: def.Height, Poise: def.Poise,
+		Sheet: def.Sheet,
 	}}
 }
 
@@ -55,8 +75,8 @@ func (p *Player) startCombo() {
 	if p.comboWindow > 0 && p.lastHit {
 		idx = p.comboIdx
 	}
-	p.startAttack(playerCombo[idx])
-	p.comboIdx = (idx + 1) % len(playerCombo)
+	p.startAttack(p.def.Combo[idx])
+	p.comboIdx = (idx + 1) % len(p.def.Combo)
 	p.lastHit = false
 	p.buffered = false
 	p.comboWindow = 0
@@ -64,8 +84,9 @@ func (p *Player) startCombo() {
 
 func (p *Player) update(g *Game) {
 	f := p.Fighter
-	atk := keyJust(ebiten.KeyZ, ebiten.KeyJ)
-	jump := keyJust(ebiten.KeyX, ebiten.KeyK, ebiten.KeySpace)
+	atk := p.input.atk > 0
+	jump := p.input.jump > 0
+	defer p.input.tick()
 
 	var dx, dy float64
 	if keyDown(ebiten.KeyArrowLeft, ebiten.KeyA) {
@@ -89,14 +110,16 @@ func (p *Player) update(g *Game) {
 	case StIdle, StWalk:
 		switch {
 		case atk:
+			p.input.atk = 0 // consome o aperto
 			p.startCombo()
 		case jump:
-			f.VZ = 6.2
-			f.VX = dx * 1.7
+			p.input.jump = 0
+			f.VZ = p.def.JumpPower
+			f.VX = dx * p.def.WalkSpeed
 			f.setState(StJump)
 		default:
-			f.X += dx * 1.7
-			f.Y += dy * 1.1
+			f.X += dx * p.def.WalkSpeed
+			f.Y += dy * p.def.WalkSpeed * 0.65
 			if dx != 0 {
 				f.Facing = dx
 			}
@@ -110,10 +133,12 @@ func (p *Player) update(g *Game) {
 		}
 	case StJump:
 		if atk && f.Atk == nil {
-			f.startAttack(jumpKick)
+			p.input.atk = 0
+			f.startAttack(p.def.JumpAttack)
 		}
 	case StAttack:
 		if atk {
+			p.input.atk = 0
 			p.buffered = true
 		}
 		// Cancelamento: se acertou e já passou dos frames ativos, emenda o próximo golpe.

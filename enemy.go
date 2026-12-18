@@ -1,8 +1,9 @@
 package main
 
 import (
-	"image/color"
+	"fmt"
 	"math/rand"
+	"path"
 )
 
 type EnemyKind int
@@ -12,37 +13,77 @@ const (
 	Brute                  // lento, aguenta mais e derruba
 )
 
+// Pasta de cada tipo em assets/enemies. Para criar um inimigo novo: nova
+// constante acima + entrada aqui + pasta com enemy.json e sheet.png.
+var enemyIDs = map[EnemyKind]string{
+	Punk:  "punk",
+	Brute: "brute",
+}
+
+// EnemyDef = tudo que define um tipo de inimigo (vem do enemy.json).
+type EnemyDef struct {
+	ID            string     `json:"-"`
+	Name          string     `json:"name"`
+	HP            int        `json:"hp"`
+	Speed         float64    `json:"speed"`
+	Poise         int        `json:"poise"`
+	Width         float64    `json:"width"`
+	Height        float64    `json:"height"`
+	Score         int        `json:"score"`
+	HoverDistance float64    `json:"hoverDistance"` // distância que mantém do jogador enquanto espera a vez
+	Attack        *AttackDef `json:"attack"`
+	Sprite        SpriteDef  `json:"sprite"`
+
+	Sheet *SpriteSheet `json:"-"`
+}
+
+// Animações que todo inimigo precisa ter (além da do ataque). Inimigo não pula.
+var enemyAnims = []string{"idle", "walk", "hurt", "knockdown", "down", "getup"}
+
+func LoadEnemies() (map[EnemyKind]*EnemyDef, error) {
+	defs := map[EnemyKind]*EnemyDef{}
+	for kind, id := range enemyIDs {
+		d, err := loadEnemy(id)
+		if err != nil {
+			return nil, fmt.Errorf("inimigo %q: %w", id, err)
+		}
+		defs[kind] = d
+	}
+	return defs, nil
+}
+
+func loadEnemy(id string) (*EnemyDef, error) {
+	dir := path.Join("assets", "enemies", id)
+	d := &EnemyDef{ID: id}
+	if err := readJSON(path.Join(dir, "enemy.json"), d); err != nil {
+		return nil, err
+	}
+	if d.Attack == nil {
+		return nil, fmt.Errorf("precisa de \"attack\"")
+	}
+	var err error
+	d.Sheet, err = loadSheet(dir, d.Sprite, append(enemyAnims, d.Attack.Anim))
+	return d, err
+}
+
 type Enemy struct {
 	*Fighter
-	Kind     EnemyKind
-	Speed    float64
-	attack   *AttackDef
+	def      *EnemyDef
 	HasToken bool // "ficha" de ataque: só 2 inimigos atacam por vez
 	Cooldown int
 	HoverY   float64
 	Removed  bool
-	Score    int
 }
 
-func NewEnemy(kind EnemyKind, x, y float64) *Enemy {
-	e := &Enemy{Kind: kind, HoverY: y, Cooldown: 40 + rand.Intn(60)}
-	switch kind {
-	case Punk:
-		e.Fighter = &Fighter{Name: "PUNK", W: 18, H: 38, HP: 18, Poise: 4,
-			Color: color.RGBA{220, 70, 70, 255}}
-		e.Speed = 0.95
-		e.attack = &AttackDef{Name: "soco", Startup: 16, Active: 4, Recovery: 24, Reach: 24, Damage: 5, Push: 3}
-		e.Score = 100
-	case Brute:
-		e.Fighter = &Fighter{Name: "BRUTE", W: 26, H: 48, HP: 40, Poise: 6,
-			Color: color.RGBA{150, 90, 200, 255}}
-		e.Speed = 0.6
-		e.attack = &AttackDef{Name: "porrada", Startup: 24, Active: 5, Recovery: 28, Reach: 30, Damage: 10, Knockdown: true}
-		e.Score = 300
+func NewEnemy(def *EnemyDef, x, y float64) *Enemy {
+	return &Enemy{
+		def: def, HoverY: y, Cooldown: 40 + rand.Intn(60),
+		Fighter: &Fighter{
+			Name: def.Name, X: x, Y: y, Facing: -1,
+			HP: def.HP, MaxHP: def.HP, W: def.Width, H: def.Height, Poise: def.Poise,
+			Sheet: def.Sheet,
+		},
 	}
-	e.MaxHP = e.HP
-	e.X, e.Y, e.Facing = x, y, -1
-	return e
 }
 
 // telegraphing = está preparando o golpe (o jogador tem tempo de reagir).
@@ -63,22 +104,22 @@ func (e *Enemy) update(g *Game) {
 		var tx, ty float64
 		if e.HasToken && p.alive() {
 			// Vai para a frente do jogador, na mesma linha.
-			tx, ty = p.X+side*(e.attack.Reach-4), p.Y
+			tx, ty = p.X+side*(e.def.Attack.Reach-4), p.Y
 		} else {
 			// Fica rondando a uma distância segura.
 			if f.Timer%90 == 0 {
 				e.HoverY = streetTop + rand.Float64()*(streetBottom-streetTop)
 			}
-			tx, ty = p.X+side*(70+float64(e.Kind)*15), e.HoverY
+			tx, ty = p.X+side*e.def.HoverDistance, e.HoverY
 		}
 		dx, dy := tx-f.X, ty-f.Y
 		moving := false
 		if abs(dx) > 2 {
-			f.X += sign(dx) * e.Speed
+			f.X += sign(dx) * e.def.Speed
 			moving = true
 		}
 		if abs(dy) > 1.5 {
-			f.Y += sign(dy) * e.Speed * 0.7
+			f.Y += sign(dy) * e.def.Speed * 0.7
 			moving = true
 		}
 		f.Facing = -side
@@ -88,7 +129,7 @@ func (e *Enemy) update(g *Game) {
 			f.State = StIdle
 		}
 		if e.HasToken && abs(dx) < 5 && abs(f.Y-p.Y) < 6 && p.vulnerable() {
-			f.startAttack(e.attack)
+			f.startAttack(e.def.Attack)
 		}
 	case StHurt, StKnockdown:
 		if e.HasToken {
