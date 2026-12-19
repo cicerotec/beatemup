@@ -30,6 +30,12 @@ type AttackDef struct {
 	Damage    int     `json:"damage"`
 	Knockdown bool    `json:"knockdown"` // derruba?
 	Push      float64 `json:"push"`      // quanto empurra o alvo
+
+	// Só para golpes giratórios (o especial):
+	BothSides  bool    `json:"bothSides"`  // acerta na frente E atrás
+	Invincible bool    `json:"invincible"` // não apanha até acabarem os frames ativos
+	Cost       int     `json:"cost"`       // vida gasta, uma vez só, se acertar alguém
+	Trail      float64 `json:"trail"`      // altura do rastro do giro (0 = sem rastro)
 }
 
 func (a *AttackDef) total() int { return a.Startup + a.Active + a.Recovery }
@@ -84,6 +90,9 @@ func (f *Fighter) vulnerable() bool {
 	switch f.State {
 	case StKnockdown, StDown, StGetup, StDead:
 		return false
+	}
+	if f.Atk != nil && f.Atk.Invincible && f.AtkTimer < f.Atk.Startup+f.Atk.Active {
+		return false // no meio do giro; a recuperação continua vulnerável
 	}
 	return f.Invuln == 0
 }
@@ -163,12 +172,21 @@ func tryHit(a, t *Fighter) (bool, bool) {
 		return false, false
 	}
 	// Precisa estar quase na mesma linha de profundidade e altura.
-	if abs(a.Y-t.Y) > 14 || abs(a.Z-t.Z) > 44 {
+	depth := 14.0
+	if a.Atk.BothSides {
+		depth = 22 // o giro varre um círculo, pega também quem está um pouco acima/abaixo
+	}
+	if abs(a.Y-t.Y) > depth || abs(a.Z-t.Z) > 44 {
 		return false, false
 	}
 	// Hitbox do golpe (à frente do atacante) x hurtbox do corpo do alvo.
 	x0, x1 := a.X, a.X+a.Atk.Reach
-	if a.Facing < 0 {
+	dir := a.Facing // para onde o alvo é jogado
+	switch {
+	case a.Atk.BothSides:
+		x0 = a.X - a.Atk.Reach
+		dir = sign(t.X - a.X) // cada um voa para o seu lado
+	case a.Facing < 0:
 		x0, x1 = a.X-a.Atk.Reach, a.X
 	}
 	if x1 < t.X-t.W/2 || x0 > t.X+t.W/2 {
@@ -182,13 +200,13 @@ func tryHit(a, t *Fighter) (bool, bool) {
 	}
 	t.Flash = 6
 	t.Atk = nil
-	t.Facing = -a.Facing
+	t.Facing = -dir
 	t.recentHits++
 	t.recentTimer = 60
 
 	if a.Atk.Knockdown || t.HP <= 0 || t.recentHits >= t.Poise || t.State == StJump {
 		t.recentHits = 0
-		t.VX = a.Facing * 4
+		t.VX = dir * 4
 		t.VZ = 8.3
 		if t.Z < 1 {
 			t.Z = 1
@@ -196,7 +214,7 @@ func tryHit(a, t *Fighter) (bool, bool) {
 		t.setState(StKnockdown)
 		return true, true
 	}
-	t.X += a.Facing * a.Atk.Push
+	t.X += dir * a.Atk.Push
 	t.setState(StHurt)
 	return true, false
 }

@@ -16,6 +16,7 @@
     { "name": "marretada","anim": "finisher", "startup": 7, "active": 5, "recovery": 22, "reach": 62.9, "damage": 12, "knockdown": true }
   ],
   "jumpAttack": { "name": "voadora", "anim": "jumpkick", "startup": 4, "active": 20, "recovery": 0, "reach": 55.5, "damage": 10, "knockdown": true },
+  "special": { "name": "giro de bracos", "anim": "special", "startup": 5, "active": 28, "recovery": 14, "reach": 62, "damage": 9, "knockdown": true, "bothSides": true, "invincible": true, "cost": 10, "trail": 62 },
 
   "sprite": {
     "image": "sheet.png",
@@ -34,7 +35,8 @@
       "hurt":      { "row": 7,  "frames": 2, "frameTime": 8 },
       "knockdown": { "row": 8,  "frames": 2 },
       "down":      { "row": 9,  "frames": 1 },
-      "getup":     { "row": 10, "frames": 2, "frameTime": 9 }
+      "getup":     { "row": 10, "frames": 2, "frameTime": 9 },
+      "special":   { "row": 11, "frames": 8 }
     }
   }
 }

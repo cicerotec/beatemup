@@ -125,13 +125,19 @@ func (s *SpriteSheet) frameFor(f *Fighter) (string, int) {
 		return name, 0
 	}
 	attack := func() (string, int) {
-		switch {
-		case f.AtkTimer < f.Atk.Startup:
-			return f.Atk.Anim, 0 // preparação
-		case f.AtkTimer < f.Atk.Startup+f.Atk.Active:
-			return f.Atk.Anim, 1 // acertando
+		// Primeiro quadro = preparação, último = recuperação, e os do meio se
+		// repartem pelos frames ativos (1 num soco, vários num giro).
+		last := 2
+		if a := s.Animations[f.Atk.Anim]; a != nil {
+			last = max(last, a.Frames-1)
+		}
+		switch t := f.AtkTimer - f.Atk.Startup; {
+		case t < 0:
+			return f.Atk.Anim, 0
+		case t < f.Atk.Active:
+			return f.Atk.Anim, 1 + t*(last-1)/f.Atk.Active
 		default:
-			return f.Atk.Anim, 2 // recuperação
+			return f.Atk.Anim, last
 		}
 	}
 	// up/down: 0 subindo, 1 caindo.

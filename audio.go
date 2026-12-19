@@ -39,6 +39,7 @@ const sampleRate = 44100
 // Nomes dos efeitos usados pelo código. Todos precisam existir no sounds.json.
 const (
 	SfxSwing      = "swing"       // golpe cortando o ar
+	SfxSpin       = "spin"        // especial giratório
 	SfxHit        = "hit"         // golpe acertou
 	SfxHitHeavy   = "hit_heavy"   // golpe que derruba
 	SfxKO         = "ko"          // inimigo nocauteado
@@ -53,7 +54,7 @@ const (
 	SfxGameOver   = "game_over"   // fim de jogo
 )
 
-var requiredSfx = []string{SfxSwing, SfxHit, SfxHitHeavy, SfxKO, SfxThud, SfxJump,
+var requiredSfx = []string{SfxSwing, SfxSpin, SfxHit, SfxHitHeavy, SfxKO, SfxThud, SfxJump,
 	SfxWarn, SfxHurt, SfxCursor, SfxConfirm, SfxGo, SfxStageClear, SfxGameOver}
 
 // Músicas usadas pelo código.

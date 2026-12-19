@@ -29,6 +29,7 @@ type importCfg struct {
 	wide   float64           // largura do corpo (0 ou 1 = igual à arte)
 	align  map[string]string // animação -> alinhamento horizontal (padrão: "feet")
 	remix  map[string][]shot // animações montadas com quadros de outras linhas da arte
+	spin   *spinCfg          // como montar a animação "special" (giro)
 	from   *variant          // se preenchido, a arte é derivada da de outro personagem
 }
 
@@ -39,6 +40,26 @@ type shot struct {
 	deg   float64 // inclinação; negativo = para trás
 }
 
+// spinCfg monta um giro com poses de perfil: estreitar, espelhar e alargar de
+// novo a mesma pose engana o olho e parece uma volta completa.
+type spinCfg struct {
+	start, end shot
+	swing      []shot // poses do giro, usadas em rodízio
+	arms       bool   // abre os dois braços: repete atrás o braço esticado, espelhado
+}
+
+// Largura do corpo em cada quadro do giro (negativo = virado para o outro lado).
+var spinTurn = []float64{1, 0.7, -0.7, -1, -0.7, 0.7}
+
+// Faixa do corpo onde fica o braço esticado (0 = topo da cabeça, 1 = pés).
+const armTop, armBottom = 0.27, 0.46
+
+// Rasteira: agacha, apoia a mão no chão e varre com as pernas.
+var sweep = &spinCfg{
+	start: shot{"getup", 0, 0}, end: shot{"getup", 1, 0},
+	swing: []shot{{"hurt", 0, -14}},
+}
+
 // Alinhamentos:
 //
 //	feet    meio dos dois pés (golpes no chão: os pés ficam plantados)
@@ -46,7 +67,7 @@ type shot struct {
 //	center  meio do desenho (caído no chão)
 var alignDefault = map[string]string{
 	"walk": "head", "jump": "head", "jumpkick": "head",
-	"knockdown": "center", "down": "center", "getup": "center",
+	"knockdown": "center", "down": "center", "getup": "center", "hurt": "center",
 }
 
 // Na arte do Dante, a linha "hurt" já mostra ele caindo no chão. Para um soco
@@ -63,6 +84,7 @@ var imports = map[string]importCfg{
 			// cabeça antiga: o gancho termina voltando para a pose inicial.
 			"finisher": {{"finisher", 0, 0}, {"finisher", 1, 0}, {"finisher", 0, 0}},
 		},
+		spin: sweep,
 		// Só troca a cabeça: sem rampas de cor, o corpo fica como na arte.
 		from: &variant{base: "dante", head: "dante_head.png", headX: 51.5, headY: 27, headScale: 0.9},
 	},
@@ -73,6 +95,7 @@ var imports = map[string]importCfg{
 			"hurt":     hurtLean,
 			"finisher": {{"jumpkick", 0, -4}, {"jumpkick", 1, -24}, {"jumpkick", 2, -8}}, // chute alto
 		},
+		spin: sweep,
 		from: &variant{
 			base: "dante", head: "nina_head.png", headX: 51.5, headY: 27, headScale: 0.92,
 			skin:   tones(0x3c1c1a, 0x784230, 0xb26c4c, 0xd6946c, 0xf2c096),
@@ -88,6 +111,11 @@ var imports = map[string]importCfg{
 		remix: map[string][]shot{
 			"hurt":     hurtLean,
 			"finisher": {{"finisher", 1, -6}, {"cross", 1, 12}, {"cross", 2, 6}}, // marretada: braço no alto e desce
+		},
+		// Grande demais para rasteira: gira em pé, de braços abertos.
+		spin: &spinCfg{
+			start: shot{"jab", 0, -6}, end: shot{"jab", 0, 0},
+			swing: []shot{{"jab", 1, 0}}, arms: true,
 		},
 		from: &variant{
 			base: "dante", head: "tito_head.png", headX: 51.5, headY: 27, headScale: 0.88,
@@ -149,7 +177,7 @@ func importSheet(path string, cf, layout charFile, cfg importCfg) (*image.RGBA, 
 	cells := map[string][]image.Rectangle{}
 	for name, a := range layout.Sprite.Animations {
 		if a.Row >= len(rows) {
-			return nil, fmt.Errorf("%s: a arte tem %d linhas, mas %q usa a linha %d", path, len(rows), name, a.Row)
+			continue // não está na arte: precisa ser montada (remix ou spin)
 		}
 		if len(rows[a.Row]) != a.Frames {
 			return nil, fmt.Errorf("%s: %q (linha %d) tem %d quadros na arte e %d no JSON", path, name, a.Row, len(rows[a.Row]), a.Frames)
@@ -197,6 +225,17 @@ func importSheet(path string, cf, layout charFile, cfg importCfg) (*image.RGBA, 
 			if m := cfg.remix[name]; len(m) > 0 {
 				from = m[min(i, len(m)-1)]
 			}
+			turn, arms := 1.0, false
+			if c := cfg.spin; c != nil && name == "special" {
+				switch k := i - 1; {
+				case i == 0:
+					from = c.start
+				case i == a.Frames-1:
+					from = c.end
+				default:
+					from, turn, arms = c.swing[k%len(c.swing)], spinTurn[k%len(spinTurn)], c.arms
+				}
+			}
 			if from.frame >= len(cells[from.anim]) {
 				return nil, fmt.Errorf("%s: %q quadro %d usa %q[%d], que não existe na arte", path, name, i, from.anim, from.frame)
 			}
@@ -216,7 +255,13 @@ func importSheet(path string, cf, layout charFile, cfg importCfg) (*image.RGBA, 
 			if cfg.from != nil {
 				area = cell.Inset(-14) // folga: a cabeça trocada pode passar do quadro original
 			}
-			frame, cut := resample(art, area, px, float64(cell.Max.Y), scale*sx, scale*sy, from.deg*math.Pi/180, s.FrameW, s.FrameH, s.AnchorX, s.AnchorY)
+			frame, cut := resample(art, area, px, float64(cell.Max.Y), scale*sx*turn, scale*sy, math.Copysign(1, turn)*from.deg*math.Pi/180, s.FrameW, s.FrameH, s.AnchorX, s.AnchorY)
+			if arms {
+				band := image.Rect(area.Min.X, cell.Min.Y+int(armTop*float64(cell.Dy())), area.Max.X, cell.Min.Y+int(armBottom*float64(cell.Dy())))
+				back, backCut := resample(art, band, px, float64(cell.Max.Y), -scale*sx*turn, scale*sy, 0, s.FrameW, s.FrameH, s.AnchorX, s.AnchorY)
+				draw.Draw(back, back.Bounds(), frame, image.Point{}, draw.Over)
+				frame, cut = back, cut || backCut
+			}
 			if cut {
 				return nil, fmt.Errorf("%s: %q quadro %d não cabe em %dx%d", path, name, i, s.FrameW, s.FrameH)
 			}

@@ -246,6 +246,7 @@ func (g *Game) resolveHits() {
 	for _, e := range g.enemies {
 		if hit, ko := tryHit(p.Fighter, e.Fighter); hit {
 			p.lastHit = true
+			p.payCost()
 			g.lastHit = e
 			g.score += p.Atk.Damage * 10
 			g.hitstop, g.shake = 4, 3

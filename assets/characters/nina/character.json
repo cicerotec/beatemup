@@ -16,6 +16,7 @@
     { "name": "chute alto", "anim": "finisher", "startup": 4, "active": 4, "recovery": 14, "reach": 59.2, "damage": 7, "knockdown": true }
   ],
   "jumpAttack": { "name": "voadora", "anim": "jumpkick", "startup": 2, "active": 24, "recovery": 0, "reach": 51.8, "damage": 6, "knockdown": true },
+  "special": { "name": "rasteira", "anim": "special", "startup": 2, "active": 22, "recovery": 8, "reach": 48, "damage": 5, "knockdown": true, "bothSides": true, "invincible": true, "cost": 6, "trail": 5 },
 
   "sprite": {
     "image": "sheet.png",
@@ -34,7 +35,8 @@
       "hurt":      { "row": 7,  "frames": 2, "frameTime": 8 },
       "knockdown": { "row": 8,  "frames": 2 },
       "down":      { "row": 9,  "frames": 1 },
-      "getup":     { "row": 10, "frames": 2, "frameTime": 9 }
+      "getup":     { "row": 10, "frames": 2, "frameTime": 9 },
+      "special":   { "row": 11, "frames": 8 }
     }
   }
 }

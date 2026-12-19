@@ -236,7 +236,7 @@ func classify(c color.NRGBA) part {
 		return mPants
 	case hi > 125 && sat < 0.26, b == hi && hi > 110:
 		return mShirt
-	case r == hi && hi > 150, r == hi && hi > 112 && sat > 0.5 && g > b:
+	case r == hi && hi > 150 && g >= b, r == hi && hi > 112 && sat > 0.5 && g > b:
 		return mSkin
 	}
 	return mJacket

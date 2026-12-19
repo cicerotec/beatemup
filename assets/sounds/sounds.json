@@ -1,6 +1,7 @@
 {
   "sfx": {
     "swing":       { "files": ["sfx/swing.wav"], "volume": 0.35 },
+    "spin":        { "files": ["sfx/spin.wav"], "volume": 0.5 },
     "hit":         { "files": ["sfx/hit1.wav", "sfx/hit2.wav", "sfx/hit3.wav"], "volume": 0.8 },
     "hit_heavy":   { "files": ["sfx/hit_heavy.wav"], "volume": 0.9 },
     "ko":          { "files": ["sfx/ko.wav"], "volume": 0.9 },

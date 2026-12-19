@@ -41,6 +41,7 @@ type CharacterDef struct {
 	Height     float64      `json:"height"`
 	Combo      []*AttackDef `json:"combo"`
 	JumpAttack *AttackDef   `json:"jumpAttack"`
+	Special    *AttackDef   `json:"special"` // soco + pulo juntos: limpa os dois lados
 	Sprite     SpriteDef    `json:"sprite"`
 
 	Sheet *SpriteSheet `json:"-"`
@@ -67,11 +68,11 @@ func loadCharacter(id string) (*CharacterDef, error) {
 	if err := readJSON(path.Join(dir, "character.json"), c); err != nil {
 		return nil, err
 	}
-	if len(c.Combo) == 0 || c.JumpAttack == nil {
-		return nil, fmt.Errorf("precisa de \"combo\" e \"jumpAttack\"")
+	if len(c.Combo) == 0 || c.JumpAttack == nil || c.Special == nil {
+		return nil, fmt.Errorf("precisa de \"combo\", \"jumpAttack\" e \"special\"")
 	}
 	anims := append([]string{}, requiredAnims...)
-	for _, a := range append(c.Combo, c.JumpAttack) {
+	for _, a := range append([]*AttackDef{c.JumpAttack, c.Special}, c.Combo...) {
 		anims = append(anims, a.Anim)
 	}
 	var err error

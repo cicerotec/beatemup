@@ -117,11 +117,35 @@ func drawFighter(dst *ebiten.Image, f *Fighter, e *Enemy, ox, oy float64) {
 
 	// Escolhe o quadro do spritesheet pelo estado do lutador e desenha.
 	name, i := f.Sheet.frameFor(f)
+	drawTrail(dst, f, x, feet, false)
 	f.Sheet.Draw(dst, name, i, x, feet, f.Facing, SpriteOpts{Flash: f.Flash > 0})
+	drawTrail(dst, f, x, feet, true)
 
 	// Aviso de ataque do inimigo: dá tempo do jogador reagir.
 	if e != nil && e.telegraphing() {
 		ebitenutil.DebugPrintAt(dst, "!", int(x)-3, int(feet-f.H)-18)
+	}
+}
+
+// drawTrail desenha o rastro do especial: um arco que gira em volta do lutador.
+// Metade passa por trás do sprite e metade pela frente, e é isso que dá a volta.
+func drawTrail(dst *ebiten.Image, f *Fighter, x, feet float64, front bool) {
+	if !f.isActive() || f.Atk.Trail == 0 {
+		return
+	}
+	const turns, length = 2.0, 26
+	head := float64(f.AtkTimer-f.Atk.Startup) / float64(f.Atk.Active) * turns * 2 * math.Pi
+	for i := range length {
+		a := head - float64(i)*0.1
+		if (math.Sin(a) > 0) != front {
+			continue
+		}
+		fade := 1 - float64(i)/length
+		size := 1 + 3*fade
+		px := x + f.Facing*math.Cos(a)*f.Atk.Reach
+		py := feet - f.Atk.Trail + math.Sin(a)*f.Atk.Reach*0.2
+		v := uint8(220 * fade) // cor pré-multiplicada pela transparência
+		rect(dst, math.Floor(px-size/2), math.Floor(py-size/2), math.Ceil(size), math.Ceil(size), color.RGBA{v, v, uint8(float64(v) * 0.85), v})
 	}
 }
 
@@ -156,7 +180,7 @@ func (g *Game) drawHUD(dst *ebiten.Image) {
 	}
 
 	if g.frame < 60*8 {
-		printCenter(dst, "Setas:mover Z:soco X:pulo R:reinicia M:som Esc:sai", screenW/2, 252)
+		printCenter(dst, "Setas:mover Z:soco X:pulo Z+X:giratoria R:reinicia M:som Esc:sai", screenW/2, 252)
 	}
 }
 

@@ -106,6 +106,16 @@ func sfxSwing() buf {
 	return b
 }
 
+// sfxSpin: três "fuuu" emendados, cada um mais agudo, como algo girando rápido.
+func sfxSpin() buf {
+	b := newBuf(0.42)
+	for i := range 3 {
+		k := float64(i)
+		noise(b, rng(), k*0.12, 0.18, 0.7, 500+200*k, 3500+900*k, swell)
+	}
+	return b
+}
+
 func sfxHit(pitch float64) func() buf {
 	return func() buf {
 		b := newBuf(0.16)
@@ -396,6 +406,7 @@ func writeWAV(path string, b buf) error {
 
 var generators = map[string]func() buf{
 	"sfx/swing.wav":       sfxSwing,
+	"sfx/spin.wav":        sfxSpin,
 	"sfx/hit1.wav":        sfxHit(1),
 	"sfx/hit2.wav":        sfxHit(1.15),
 	"sfx/hit3.wav":        sfxHit(0.88),
