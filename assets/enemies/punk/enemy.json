@@ -1,21 +1,21 @@
 {
   "name": "PUNK",
   "hp": 18,
-  "speed": 0.95,
+  "speed": 1.76,
   "poise": 4,
-  "width": 18,
-  "height": 38,
+  "width": 33.3,
+  "height": 70.3,
   "score": 100,
-  "hoverDistance": 70,
+  "hoverDistance": 129.5,
 
-  "attack": { "name": "soco", "anim": "attack", "startup": 16, "active": 4, "recovery": 24, "reach": 24, "damage": 5, "push": 3 },
+  "attack": { "name": "soco", "anim": "attack", "startup": 16, "active": 4, "recovery": 24, "reach": 44.4, "damage": 5, "push": 5.55 },
 
   "sprite": {
     "image": "sheet.png",
-    "frameWidth": 64,
-    "frameHeight": 64,
-    "anchorX": 32,
-    "anchorY": 60,
+    "frameWidth": 128,
+    "frameHeight": 128,
+    "anchorX": 64,
+    "anchorY": 120,
     "animations": {
       "idle":      { "row": 0, "frames": 4, "frameTime": 12, "loop": true },
       "walk":      { "row": 1, "frames": 6, "frameTime": 8,  "loop": true },

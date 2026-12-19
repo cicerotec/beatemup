@@ -1,28 +1,28 @@
 {
   "name": "DANTE",
-  "description": "Equilibrado. Bom em tudo.",
+  "description": "Brigao de rua. Equilibrado, bom em tudo.",
   "rating": { "power": 3, "speed": 3, "health": 3 },
 
   "hp": 100,
-  "walkSpeed": 1.7,
-  "jumpPower": 6.2,
+  "walkSpeed": 3.15,
+  "jumpPower": 11.47,
   "poise": 2,
-  "width": 20,
-  "height": 42,
+  "width": 37,
+  "height": 77.7,
 
   "combo": [
-    { "name": "jab",    "anim": "jab",      "startup": 3, "active": 3, "recovery": 9,  "reach": 26, "damage": 3, "push": 2 },
-    { "name": "direto", "anim": "cross",    "startup": 3, "active": 3, "recovery": 10, "reach": 26, "damage": 3, "push": 2 },
-    { "name": "gancho", "anim": "finisher", "startup": 5, "active": 4, "recovery": 18, "reach": 30, "damage": 8, "knockdown": true }
+    { "name": "jab",    "anim": "jab",      "startup": 3, "active": 3, "recovery": 9,  "reach": 48.1, "damage": 3, "push": 3.7 },
+    { "name": "direto", "anim": "cross",    "startup": 3, "active": 3, "recovery": 10, "reach": 48.1, "damage": 3, "push": 3.7 },
+    { "name": "gancho", "anim": "finisher", "startup": 5, "active": 4, "recovery": 18, "reach": 55.5, "damage": 8, "knockdown": true }
   ],
-  "jumpAttack": { "name": "voadora", "anim": "jumpkick", "startup": 3, "active": 22, "recovery": 0, "reach": 28, "damage": 7, "knockdown": true },
+  "jumpAttack": { "name": "voadora", "anim": "jumpkick", "startup": 3, "active": 22, "recovery": 0, "reach": 51.8, "damage": 7, "knockdown": true },
 
   "sprite": {
     "image": "sheet.png",
-    "frameWidth": 64,
-    "frameHeight": 64,
-    "anchorX": 32,
-    "anchorY": 60,
+    "frameWidth": 128,
+    "frameHeight": 128,
+    "anchorX": 64,
+    "anchorY": 120,
     "animations": {
       "idle":      { "row": 0,  "frames": 4, "frameTime": 10, "loop": true },
       "walk":      { "row": 1,  "frames": 6, "frameTime": 7,  "loop": true },

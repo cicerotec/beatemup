@@ -70,7 +70,8 @@ func keyJust(keys ...ebiten.Key) bool {
 	return false
 }
 
-func (p *Player) startCombo() {
+func (p *Player) startCombo(g *Game) {
+	g.audio.Play(SfxSwing)
 	idx := 0
 	if p.comboWindow > 0 && p.lastHit {
 		idx = p.comboIdx
@@ -111,15 +112,16 @@ func (p *Player) update(g *Game) {
 		switch {
 		case atk:
 			p.input.atk = 0 // consome o aperto
-			p.startCombo()
+			p.startCombo(g)
 		case jump:
 			p.input.jump = 0
+			g.audio.Play(SfxJump)
 			f.VZ = p.def.JumpPower
 			f.VX = dx * p.def.WalkSpeed
 			f.setState(StJump)
 		default:
 			f.X += dx * p.def.WalkSpeed
-			f.Y += dy * p.def.WalkSpeed * 0.65
+			f.Y += dy * p.def.WalkSpeed * 0.4 // a profundidade da rua é estreita: anda mais devagar em Y
 			if dx != 0 {
 				f.Facing = dx
 			}
@@ -134,6 +136,7 @@ func (p *Player) update(g *Game) {
 	case StJump:
 		if atk && f.Atk == nil {
 			p.input.atk = 0
+			g.audio.Play(SfxSwing)
 			f.startAttack(p.def.JumpAttack)
 		}
 	case StAttack:
@@ -144,7 +147,7 @@ func (p *Player) update(g *Game) {
 		// Cancelamento: se acertou e já passou dos frames ativos, emenda o próximo golpe.
 		if p.buffered && p.lastHit && p.comboIdx != 0 && f.AtkTimer >= f.Atk.Startup+f.Atk.Active {
 			p.comboWindow = 1
-			p.startCombo()
+			p.startCombo(g)
 		}
 	}
 
@@ -156,5 +159,11 @@ func (p *Player) update(g *Game) {
 
 	// Limites: a rua (Y) e a câmera (X) — no Final Fight não dá pra voltar.
 	f.Y = clamp(f.Y, streetTop, streetBottom)
-	f.X = clamp(f.X, g.camX+12, g.camX+screenW-12)
+	// Deitado o corpo se estende para trás dos pés: margem maior para não sair da tela.
+	margin := 20.0
+	switch f.State {
+	case StKnockdown, StDown, StGetup, StDead:
+		margin = 56
+	}
+	f.X = clamp(f.X, g.camX+margin, g.camX+screenW-margin)
 }

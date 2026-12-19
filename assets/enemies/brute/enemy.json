@@ -1,21 +1,21 @@
 {
   "name": "BRUTE",
   "hp": 40,
-  "speed": 0.6,
+  "speed": 1.11,
   "poise": 6,
-  "width": 26,
-  "height": 48,
+  "width": 48.1,
+  "height": 88.8,
   "score": 300,
-  "hoverDistance": 85,
+  "hoverDistance": 157.25,
 
-  "attack": { "name": "porrada", "anim": "attack", "startup": 24, "active": 5, "recovery": 28, "reach": 30, "damage": 10, "knockdown": true },
+  "attack": { "name": "porrada", "anim": "attack", "startup": 24, "active": 5, "recovery": 28, "reach": 55.5, "damage": 10, "knockdown": true },
 
   "sprite": {
     "image": "sheet.png",
-    "frameWidth": 64,
-    "frameHeight": 64,
-    "anchorX": 32,
-    "anchorY": 60,
+    "frameWidth": 160,
+    "frameHeight": 128,
+    "anchorX": 80,
+    "anchorY": 120,
     "animations": {
       "idle":      { "row": 0, "frames": 4, "frameTime": 14, "loop": true },
       "walk":      { "row": 1, "frames": 6, "frameTime": 11, "loop": true },

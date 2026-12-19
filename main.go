@@ -2,8 +2,9 @@
 //
 // Rodar:  go mod tidy && go run .
 // Controles: setas/WASD = mover, Z/J = soco (combo), X/K/Espaço = pulo (soco no ar = voadora),
-// R = volta para a escolha de personagem, Esc = sair
+// R = volta para a escolha de personagem, M = liga/desliga o som, Esc = sair
 // Sprites provisórios: go run ./cmd/gensprites   (veja sprite.go)
+// Sons provisórios:    go run ./cmd/gensounds    (veja audio.go)
 package main
 
 import (
@@ -15,11 +16,11 @@ import (
 )
 
 const (
-	screenW      = 320 // resolução "de arcade"; a janela amplia 3x
-	screenH      = 240
-	streetTop    = 150.0
-	streetBottom = 230.0
-	levelWidth   = 1700.0
+	screenW      = 480 // resolução interna (16:9); a janela amplia 2x e pode ser redimensionada
+	screenH      = 270
+	streetTop    = 175.0 // faixa da rua onde dá para andar (profundidade)
+	streetBottom = 262.0
+	levelWidth   = 3150.0
 )
 
 // Wave = uma "onda" de inimigos. A câmera trava até todos caírem.
@@ -35,10 +36,10 @@ type Wave struct {
 }
 
 var waves = []Wave{
-	{0, []Spawn{{Punk, true, 170}, {Punk, true, 215}}},
-	{420, []Spawn{{Punk, true, 160}, {Punk, false, 200}, {Punk, true, 225}}},
-	{900, []Spawn{{Brute, true, 190}, {Punk, false, 165}, {Punk, true, 220}}},
-	{1380, []Spawn{{Brute, true, 170}, {Brute, false, 215}, {Punk, true, 195}, {Punk, false, 160}}},
+	{0, []Spawn{{Punk, true, 197}, {Punk, true, 246}}},
+	{780, []Spawn{{Punk, true, 186}, {Punk, false, 229}, {Punk, true, 257}}},
+	{1665, []Spawn{{Brute, true, 218}, {Punk, false, 191}, {Punk, true, 251}}},
+	{levelWidth - screenW, []Spawn{{Brute, true, 197}, {Brute, false, 246}, {Punk, true, 224}, {Punk, false, 186}}},
 }
 
 type scene int
@@ -51,6 +52,7 @@ const (
 type Game struct {
 	chars     []*CharacterDef
 	enemyDefs map[EnemyKind]*EnemyDef
+	audio     *Audio
 	sel       int // personagem selecionado
 	scene     scene
 
@@ -64,16 +66,17 @@ type Game struct {
 	frame      int
 	score      int
 	lastHit    *Enemy // barra de vida do último inimigo atingido
+	gameOver   bool   // já tocou o som de game over
 }
 
-func NewGame(chars []*CharacterDef, enemyDefs map[EnemyKind]*EnemyDef) *Game {
-	return &Game{chars: chars, enemyDefs: enemyDefs, scene: sceneSelect}
+func NewGame(chars []*CharacterDef, enemyDefs map[EnemyKind]*EnemyDef, au *Audio) *Game {
+	return &Game{chars: chars, enemyDefs: enemyDefs, audio: au, scene: sceneSelect}
 }
 
 // startStage zera a fase e começa com o personagem escolhido.
 func (g *Game) startStage() {
 	*g = Game{
-		chars: g.chars, enemyDefs: g.enemyDefs, sel: g.sel, frame: g.frame,
+		chars: g.chars, enemyDefs: g.enemyDefs, audio: g.audio, sel: g.sel, frame: g.frame,
 		scene:  scenePlay,
 		player: NewPlayer(g.chars[g.sel]),
 	}
@@ -81,9 +84,15 @@ func (g *Game) startStage() {
 
 func (g *Game) Update() error {
 	g.frame++
+	// Música de fundo: só dizemos QUAL deve tocar; PlayMusic ignora se já é ela.
+	defer func() { g.audio.PlayMusic(g.musicFor()) }()
+
 	// Esc fecha o jogo em qualquer tela (ebiten.Termination encerra o RunGame sem erro).
 	if keyJust(ebiten.KeyEscape) {
 		return ebiten.Termination
+	}
+	if keyJust(ebiten.KeyM) {
+		g.audio.ToggleMute()
 	}
 	if g.scene == sceneSelect {
 		g.updateSelect()
@@ -119,6 +128,7 @@ func (g *Game) Update() error {
 	}
 	g.separateEnemies()
 	g.resolveHits()
+	g.landingSounds()
 
 	// Remove inimigos que já sumiram.
 	alive := g.enemies[:0]
@@ -131,11 +141,43 @@ func (g *Game) Update() error {
 	return nil
 }
 
+// musicFor diz qual música combina com o momento ("" = silêncio).
+func (g *Game) musicFor() string {
+	switch {
+	case g.scene == sceneSelect:
+		return MusicSelect
+	case g.player.State == StDead, g.waveIdx >= len(waves):
+		return "" // game over / fase concluída: a música para e entra a vinheta
+	}
+	return MusicStage
+}
+
+// landingSounds: "tum" de quem caiu no chão neste tick, e game over.
+func (g *Game) landingSounds() {
+	if g.player.Landed {
+		g.audio.Play(SfxThud)
+	}
+	for _, e := range g.enemies {
+		if e.Landed {
+			g.audio.Play(SfxThud)
+		}
+	}
+	if g.player.State == StDead && !g.gameOver {
+		g.gameOver = true
+		g.audio.Play(SfxGameOver)
+	}
+}
+
 func (g *Game) updateCamera() {
 	if g.waveActive {
 		if len(g.enemies) == 0 {
 			g.waveActive = false
 			g.waveIdx++
+			if g.waveIdx < len(waves) {
+				g.audio.Play(SfxGo)
+			} else {
+				g.audio.Play(SfxStageClear)
+			}
 		}
 		return
 	}
@@ -149,9 +191,9 @@ func (g *Game) updateCamera() {
 		g.camX = w.CamX
 		g.waveActive = true
 		for _, s := range w.Spawns {
-			x := g.camX - 30
+			x := g.camX - 60
 			if s.FromRight {
-				x = g.camX + screenW + 30
+				x = g.camX + screenW + 60
 			}
 			g.enemies = append(g.enemies, NewEnemy(g.enemyDefs[s.Kind], x, s.Y))
 		}
@@ -187,7 +229,7 @@ func (g *Game) assignTokens() {
 func (g *Game) separateEnemies() {
 	for i, a := range g.enemies {
 		for _, b := range g.enemies[i+1:] {
-			if abs(a.X-b.X) < 16 && abs(a.Y-b.Y) < 6 {
+			if abs(a.X-b.X) < 30 && abs(a.Y-b.Y) < 8 {
 				d := sign(a.X-b.X) * 0.5
 				if a.X == b.X {
 					d = rand.Float64() - 0.5
@@ -206,20 +248,28 @@ func (g *Game) resolveHits() {
 			p.lastHit = true
 			g.lastHit = e
 			g.score += p.Atk.Damage * 10
-			if !e.alive() {
-				g.score += e.def.Score
-			}
 			g.hitstop, g.shake = 4, 3
 			if ko {
 				g.hitstop, g.shake = 7, 8
+			}
+			switch {
+			case !e.alive():
+				g.score += e.def.Score
+				g.audio.Play(SfxKO)
+			case ko:
+				g.audio.Play(SfxHitHeavy)
+			default:
+				g.audio.Play(SfxHit)
 			}
 		}
 	}
 	for _, e := range g.enemies {
 		if hit, ko := tryHit(e.Fighter, p.Fighter); hit {
 			g.hitstop, g.shake = 5, 5
+			g.audio.Play(SfxHurt)
 			if ko {
 				g.hitstop, g.shake = 8, 10
+				g.audio.Play(SfxHitHeavy)
 			}
 		}
 	}
@@ -236,9 +286,14 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	ebiten.SetWindowSize(screenW*3, screenH*3)
+	ebiten.SetWindowSize(screenW*2, screenH*2)
+	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
 	ebiten.SetWindowTitle("Beat 'em up — protótipo")
-	if err := ebiten.RunGame(NewGame(chars, enemyDefs)); err != nil {
+	au, err := LoadAudio()
+	if err != nil {
+		log.Fatal(err)
+	}
+	if err := ebiten.RunGame(NewGame(chars, enemyDefs, au)); err != nil {
 		log.Fatal(err)
 	}
 }

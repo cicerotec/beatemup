@@ -11,11 +11,14 @@ func (g *Game) updateSelect() {
 	n := len(g.chars)
 	if keyJust(ebiten.KeyArrowLeft, ebiten.KeyA) {
 		g.sel = (g.sel + n - 1) % n
+		g.audio.Play(SfxCursor)
 	}
 	if keyJust(ebiten.KeyArrowRight, ebiten.KeyD) {
 		g.sel = (g.sel + 1) % n
+		g.audio.Play(SfxCursor)
 	}
 	if keyJust(ebiten.KeyZ, ebiten.KeyJ, ebiten.KeyEnter) {
+		g.audio.Play(SfxConfirm)
 		g.startStage()
 	}
 }
@@ -27,10 +30,10 @@ func printCenter(dst *ebiten.Image, s string, cx, y int) {
 
 func (g *Game) drawSelect(dst *ebiten.Image) {
 	dst.Fill(color.RGBA{20, 16, 36, 255})
-	printCenter(dst, "ESCOLHA SEU LUTADOR", screenW/2, 6)
+	printCenter(dst, "ESCOLHA SEU LUTADOR", screenW/2, 10)
 
 	n := len(g.chars)
-	const feetY = 136.0
+	const feetY = 150.0
 	for i, c := range g.chars {
 		cx := screenW * (2*i + 1) / (2 * n)
 		selected := i == g.sel
@@ -39,21 +42,21 @@ func (g *Game) drawSelect(dst *ebiten.Image) {
 		if selected {
 			plat = color.RGBA{250, 210, 40, 255}
 		}
-		rect(dst, float64(cx-30), feetY-2, 60, 5, plat)
+		rect(dst, float64(cx-40), feetY-3, 80, 6, plat)
 
-		// Sprite em 2x, para dar para ver os pixels.
 		idle := c.Sheet.Animations["idle"]
 		c.Sheet.Draw(dst, "idle", idle.frameAt(g.frame), float64(cx), feetY, 1,
-			SpriteOpts{Scale: 2, Dim: !selected})
+			SpriteOpts{Dim: !selected})
 
-		printCenter(dst, c.Name, cx, 144)
-		statRow(dst, "FORCA", c.Rating.Power, cx, 164)
-		statRow(dst, "VELOC", c.Rating.Speed, cx, 176)
-		statRow(dst, "VIDA ", c.Rating.Health, cx, 188)
+		printCenter(dst, c.Name, cx, 160)
+		statRow(dst, "FORCA", c.Rating.Power, cx, 180)
+		statRow(dst, "VELOC", c.Rating.Speed, cx, 192)
+		statRow(dst, "VIDA ", c.Rating.Health, cx, 204)
 	}
 
-	printCenter(dst, g.chars[g.sel].Description, screenW/2, 204)
-	printCenter(dst, "<- -> escolher   Z confirmar   Esc sair", screenW/2, 222)
+	printCenter(dst, g.chars[g.sel].Description, screenW/2, 228)
+	printCenter(dst, "<- -> escolher  Z confirmar  M som  Esc sair", screenW/2, 250)
+	drawMuted(dst, g.audio)
 }
 
 func statRow(dst *ebiten.Image, label string, v, cx, y int) {

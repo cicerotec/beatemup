@@ -114,12 +114,12 @@ func (e *Enemy) update(g *Game) {
 		}
 		dx, dy := tx-f.X, ty-f.Y
 		moving := false
-		if abs(dx) > 2 {
+		if abs(dx) > 3 {
 			f.X += sign(dx) * e.def.Speed
 			moving = true
 		}
-		if abs(dy) > 1.5 {
-			f.Y += sign(dy) * e.def.Speed * 0.7
+		if abs(dy) > 2 {
+			f.Y += sign(dy) * e.def.Speed * 0.4
 			moving = true
 		}
 		f.Facing = -side
@@ -128,8 +128,9 @@ func (e *Enemy) update(g *Game) {
 		} else if !moving && f.State != StIdle {
 			f.State = StIdle
 		}
-		if e.HasToken && abs(dx) < 5 && abs(f.Y-p.Y) < 6 && p.vulnerable() {
+		if e.HasToken && abs(dx) < 8 && abs(f.Y-p.Y) < 8 && p.vulnerable() {
 			f.startAttack(e.def.Attack)
+			g.audio.Play(SfxWarn) // aviso sonoro junto com o "!"
 		}
 	case StHurt, StKnockdown:
 		if e.HasToken {

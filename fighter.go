@@ -56,9 +56,10 @@ type Fighter struct {
 	AtkTimer      int
 	hitSet        map[*Fighter]bool // quem já foi atingido por este golpe
 	Sheet         *SpriteSheet      // gráficos e animações (obrigatório)
+	Landed        bool              // caiu no chão NESTE tick (evento para som/efeitos)
 }
 
-const gravity = 0.35
+const gravity = 0.65 // escalado junto com os sprites (pulo mais alto, mesmo tempo no ar)
 
 func (f *Fighter) setState(s State) {
 	f.State = s
@@ -91,6 +92,7 @@ func (f *Fighter) alive() bool { return f.HP > 0 }
 
 // tick avança a física e as transições automáticas de estado. Chamado 1x por frame.
 func (f *Fighter) tick() {
+	f.Landed = false
 	if f.Atk != nil {
 		f.AtkTimer++
 		if f.AtkTimer >= f.Atk.total() {
@@ -122,6 +124,7 @@ func (f *Fighter) tick() {
 		if f.Z <= 0 {
 			f.Z = 0
 			f.VX = 0
+			f.Landed = true
 			f.setState(StDown)
 		}
 	case StDown:
@@ -160,7 +163,7 @@ func tryHit(a, t *Fighter) (bool, bool) {
 		return false, false
 	}
 	// Precisa estar quase na mesma linha de profundidade e altura.
-	if abs(a.Y-t.Y) > 10 || abs(a.Z-t.Z) > 24 {
+	if abs(a.Y-t.Y) > 14 || abs(a.Z-t.Z) > 44 {
 		return false, false
 	}
 	// Hitbox do golpe (à frente do atacante) x hurtbox do corpo do alvo.
@@ -185,8 +188,8 @@ func tryHit(a, t *Fighter) (bool, bool) {
 
 	if a.Atk.Knockdown || t.HP <= 0 || t.recentHits >= t.Poise || t.State == StJump {
 		t.recentHits = 0
-		t.VX = a.Facing * 2.2
-		t.VZ = 4.5
+		t.VX = a.Facing * 4
+		t.VZ = 8.3
 		if t.Z < 1 {
 			t.Z = 1
 		}

@@ -4,25 +4,25 @@
   "rating": { "power": 2, "speed": 5, "health": 2 },
 
   "hp": 80,
-  "walkSpeed": 2.2,
-  "jumpPower": 6.8,
+  "walkSpeed": 4.07,
+  "jumpPower": 12.58,
   "poise": 2,
-  "width": 18,
-  "height": 38,
+  "width": 33.3,
+  "height": 70.3,
 
   "combo": [
-    { "name": "jab",        "anim": "jab",      "startup": 2, "active": 3, "recovery": 7,  "reach": 24, "damage": 2, "push": 2 },
-    { "name": "direto",     "anim": "cross",    "startup": 2, "active": 3, "recovery": 8,  "reach": 24, "damage": 3, "push": 2 },
-    { "name": "chute alto", "anim": "finisher", "startup": 4, "active": 4, "recovery": 14, "reach": 32, "damage": 7, "knockdown": true }
+    { "name": "jab",        "anim": "jab",      "startup": 2, "active": 3, "recovery": 7,  "reach": 44.4, "damage": 2, "push": 3.7 },
+    { "name": "direto",     "anim": "cross",    "startup": 2, "active": 3, "recovery": 8,  "reach": 44.4, "damage": 3, "push": 3.7 },
+    { "name": "chute alto", "anim": "finisher", "startup": 4, "active": 4, "recovery": 14, "reach": 59.2, "damage": 7, "knockdown": true }
   ],
-  "jumpAttack": { "name": "voadora", "anim": "jumpkick", "startup": 2, "active": 24, "recovery": 0, "reach": 28, "damage": 6, "knockdown": true },
+  "jumpAttack": { "name": "voadora", "anim": "jumpkick", "startup": 2, "active": 24, "recovery": 0, "reach": 51.8, "damage": 6, "knockdown": true },
 
   "sprite": {
     "image": "sheet.png",
-    "frameWidth": 64,
-    "frameHeight": 64,
-    "anchorX": 32,
-    "anchorY": 60,
+    "frameWidth": 128,
+    "frameHeight": 128,
+    "anchorX": 64,
+    "anchorY": 120,
     "animations": {
       "idle":      { "row": 0,  "frames": 4, "frameTime": 9, "loop": true },
       "walk":      { "row": 1,  "frames": 6, "frameTime": 5, "loop": true },

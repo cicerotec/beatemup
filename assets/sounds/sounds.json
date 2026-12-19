@@ -1,0 +1,21 @@
+{
+  "sfx": {
+    "swing":       { "files": ["sfx/swing.wav"], "volume": 0.35 },
+    "hit":         { "files": ["sfx/hit1.wav", "sfx/hit2.wav", "sfx/hit3.wav"], "volume": 0.8 },
+    "hit_heavy":   { "files": ["sfx/hit_heavy.wav"], "volume": 0.9 },
+    "ko":          { "files": ["sfx/ko.wav"], "volume": 0.9 },
+    "thud":        { "files": ["sfx/thud.wav"], "volume": 0.7 },
+    "jump":        { "files": ["sfx/jump.wav"], "volume": 0.4 },
+    "warn":        { "files": ["sfx/warn.wav"], "volume": 0.3 },
+    "hurt":        { "files": ["sfx/hurt.wav"], "volume": 0.6 },
+    "cursor":      { "files": ["sfx/cursor.wav"], "volume": 0.4 },
+    "confirm":     { "files": ["sfx/confirm.wav"], "volume": 0.5 },
+    "go":          { "files": ["sfx/go.wav"], "volume": 0.5 },
+    "stage_clear": { "files": ["sfx/stage_clear.wav"], "volume": 0.6 },
+    "game_over":   { "files": ["sfx/game_over.wav"], "volume": 0.6 }
+  },
+  "music": {
+    "select": { "file": "music/select.wav", "volume": 0.45 },
+    "stage":  { "file": "music/stage.wav",  "volume": 0.4 }
+  }
+}
