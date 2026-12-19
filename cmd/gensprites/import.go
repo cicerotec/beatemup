@@ -57,7 +57,14 @@ var imports = map[string]importCfg{
 	"dante": {
 		height: 85,
 		align:  alignDefault,
-		remix:  map[string][]shot{"hurt": hurtLean},
+		remix: map[string][]shot{
+			"hurt": hurtLean,
+			// No último quadro da arte o punho encosta no rosto e sumiria com a
+			// cabeça antiga: o gancho termina voltando para a pose inicial.
+			"finisher": {{"finisher", 0, 0}, {"finisher", 1, 0}, {"finisher", 0, 0}},
+		},
+		// Só troca a cabeça: sem rampas de cor, o corpo fica como na arte.
+		from: &variant{base: "dante", head: "dante_head.png", headX: 51.5, headY: 27, headScale: 0.9},
 	},
 	"nina": {
 		height: 81, wide: 0.92,

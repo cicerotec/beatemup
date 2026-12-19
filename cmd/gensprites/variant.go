@@ -24,7 +24,7 @@ type variant struct {
 	headX, headY float64 // ponto do PNG que fica no centro do cabelo original
 	headScale    float64 // tamanho da cabeça (1 = igual ao da arte)
 
-	skin, jacket, shirt, pants, boots ramp
+	skin, jacket, shirt, pants, boots ramp // vazia = mantém a cor da arte
 }
 
 // ramp: tons do mais escuro ao mais claro.
@@ -173,18 +173,23 @@ func (v variant) paint(out, src, head *image.NRGBA, c image.Rectangle, turn head
 		}
 		p := px(i)
 		l := (0.35*float64(p.R) + 0.5*float64(p.G) + 0.15*float64(p.B)) / 255
-		col := ink
+		col := color.NRGBA{p.R, p.G, p.B, 255}
+		tint := func(r ramp, t float64) {
+			if len(r) > 1 {
+				col = r.at(t)
+			}
+		}
 		switch m {
 		case mSkin:
-			col = v.skin.at((l - 0.15) * 1.25)
+			tint(v.skin, (l-0.15)*1.25)
 		case mJacket:
-			col = v.jacket.at((l - 0.08) * 2.1)
+			tint(v.jacket, (l-0.08)*2.1)
 		case mShirt:
-			col = v.shirt.at((l - 0.2) * 1.3)
+			tint(v.shirt, (l-0.2)*1.3)
 		case mPants:
-			col = v.pants.at((l - 0.1) * 2.0)
+			tint(v.pants, (l-0.1)*2.0)
 		case mBoots:
-			col = v.boots.at((l - 0.08) * 2.6)
+			tint(v.boots, (l-0.08)*2.6)
 		case mDark:
 			col = color.NRGBA{p.R / 2, p.G / 2, p.B / 2, 255}
 		}
